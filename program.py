@@ -1,44 +1,79 @@
 import streamlit as st
 import streamlit.components.v1 as components
 
-# Ustawienia strony Streamlit
 st.set_page_config(
     page_title="Rally Game 2.2 – Mountain Rally",
     page_icon="🏎️",
     layout="centered"
 )
 
-st.title("🏎️ Mountain Rally on Streamlit")
-st.write("Gra rajdowa dostosowana do uruchamiania bezpośrednio w przeglądarce za pomocą Streamlit.")
+# Ukrycie zbędnych marginesów i stopki Streamlit dla lepszego widoku gry
+st.markdown(
+    """
+    <style>
+        .block-container {
+            padding-top: 1.5rem;
+            padding-bottom: 1rem;
+        }
+        footer {visibility: hidden;}
+    </style>
+    """,
+    unsafe_allow_html=True
+)
 
-# Kompletnie dostosowany kod HTML/JS gry bez zbędnych marginesów zewnętrznych
 game_html = r"""
-<div id="rally11" style="max-width:960px;margin:0 auto;background:#15191d;padding:8px;border-radius:10px;color:white;font-family:Arial;box-sizing:border-box">
-  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px;margin-bottom:5px">
-    <b style="font-size:16px">RALLY GAME 2.2 – MOUNTAIN RALLY</b>
-    <span id="rally11hud" style="font-family:monospace;font-size:12px;font-weight:bold;color:#fff">80 KM/H | 0 m</span>
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    font-family: Arial, sans-serif;
+    overflow: hidden;
+  }
+  #rally11:focus {
+    outline: none;
+  }
+  button {
+    cursor: pointer;
+    transition: filter 0.15s;
+  }
+  button:hover {
+    filter: brightness(1.15);
+  }
+</style>
+</head>
+<body>
+
+<div id="rally11" tabindex="0" style="max-width:960px;margin:auto;background:#15191d;padding:12px;border-radius:10px;color:white;">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px;margin-bottom:7px">
+    <b style="font-size:18px">RALLY GAME 2.2 – MOUNTAIN RALLY</b>
+    <span id="rally11hud" style="font-family:monospace;font-size:13px;font-weight:bold;color:#fff">80 KM/H | 0 m</span>
   </div>
 
   <canvas id="rally11canvas" width="320" height="240"
     style="display:block;width:100%;height:auto;image-rendering:pixelated;border:2px solid #777;border-radius:5px;background:#4e9bd8"></canvas>
 
-  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;font-size:11px;font-weight:bold;margin-top:6px;color:#fff">
+  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:7px;font-size:13px;font-weight:bold;margin-top:9px;color:#fff">
     <span>W / ↑ – GAZ</span>
     <span>S / ↓ – HAMULEC</span>
     <span>A / ← – LEWO</span>
     <span>D / → – PRAWO</span>
-    <span>C – KOLOR</span>
+    <span>C – KOLOR AUTA</span>
     <span>U – ULEPSZENIE</span>
   </div>
 
-  <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px">
-    <button id="rally11start" style="padding:6px 12px;background:#1768bd;color:white;border:0;border-radius:4px;font-weight:bold;font-size:11px;cursor:pointer">START / RESET</button>
-    <button id="rally11pause" style="padding:6px 12px;background:#555;color:white;border:0;border-radius:4px;font-weight:bold;font-size:11px;cursor:pointer">PAUZA</button>
-    <button id="rally11car" style="padding:6px 10px;background:#245b39;color:white;border:0;border-radius:4px;font-weight:bold;font-size:11px;cursor:pointer">KOLOR</button>
-    <button id="rally11upgrade" style="padding:6px 10px;background:#80551e;color:white;border:0;border-radius:4px;font-weight:bold;font-size:11px;cursor:pointer">ULEPSZ</button>
+  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:11px">
+    <button id="rally11start" style="padding:10px 18px;background:#1768bd;color:white;border:0;border-radius:5px;font-weight:bold;font-size:13px">START / RESET</button>
+    <button id="rally11pause" style="padding:10px 18px;background:#555;color:white;border:0;border-radius:5px;font-weight:bold;font-size:13px">PAUZA</button>
+    <button id="rally11car" style="padding:10px 15px;background:#245b39;color:white;border:0;border-radius:5px;font-weight:bold;font-size:13px">ZMIANA AUTA</button>
+    <button id="rally11upgrade" style="padding:10px 15px;background:#80551e;color:white;border:0;border-radius:5px;font-weight:bold;font-size:13px">ULEPSZENIE</button>
   </div>
 
-  <div id="rally11info" style="text-align:center;font-size:12px;font-weight:bold;color:#fff;margin-top:6px">Gra gotowa. Wciśnij START!</div>
+  <div id="rally11info" style="text-align:center;font-size:13px;font-weight:bold;color:#fff;margin-top:9px">Wciśnij START, aby rozpocząć rajd.</div>
 </div>
 
 <script>
@@ -46,6 +81,11 @@ game_html = r"""
   const root=document.getElementById("rally11");
   if(!root || root.dataset.started==="1") return;
   root.dataset.started="1";
+
+  // Automatyczne ustawienie fokusu wewnątrz iframe Streamlit, aby działała klawiatura
+  window.focus();
+  root.focus();
+  root.addEventListener("click", () => root.focus());
 
   const canvas=root.querySelector("#rally11canvas");
   const ctx=canvas.getContext("2d");
@@ -88,6 +128,7 @@ game_html = r"""
   ];
 
   function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+
   function rand(seed){
     let s=seed>>>0;
     return function(){
@@ -95,6 +136,7 @@ game_html = r"""
       return s/4294967296;
     };
   }
+
   let random=rand(12345);
 
   function curve(pos){
@@ -134,11 +176,10 @@ game_html = r"""
 
   function drawBackground(){
     random=rand(12345);
+
     const sky=ctx.createLinearGradient(0,0,0,145);
-    sky.addColorStop(0,"
-#4b98d5");
-    sky.addColorStop(1,"
-#b9d9e8");
+    sky.addColorStop(0,"#4b98d5");
+    sky.addColorStop(1,"#b9d9e8");
     ctx.fillStyle=sky;
     ctx.fillRect(0,0,W,H);
 
@@ -164,10 +205,20 @@ game_html = r"""
       ctx.fill();
     }
 
-    mountain([[-20,121],[20,91],[47,106],[91,54],[121,98],[161,68],[198,104],[248,57],[284,102],[340,75]],"#718d9a");
-    mountain([[-20,129],[34,96],[73,116],[116,76],[153,112],[204,83],[243,116],[290,83],[340,115]],"#365f78");
+    mountain(
+      [[-20,121],[20,91],[47,106],[91,54],[121,98],
+       [161,68],[198,104],[248,57],[284,102],[340,75]],
+      "#718d9a"
+    );
+
+    mountain(
+      [[-20,129],[34,96],[73,116],[116,76],[153,112],
+       [204,83],[243,116],[290,83],[340,115]],
+      "#365f78"
+    );
 
     ctx.fillStyle="#e8eee9";
+
     ctx.beginPath();
     ctx.moveTo(78,69);
     ctx.lineTo(91,54);
@@ -188,10 +239,12 @@ game_html = r"""
     ctx.fill();
 
     const palette=["#183f25","#20512b","#2c6231","#39713a","#28542e"];
+
     for(let i=0;i<115;i++){
       const x=i*3-5;
       const y=123+random()*12;
       const h=13+random()*22;
+
       ctx.fillStyle=palette[Math.floor(random()*palette.length)];
       ctx.fillRect(x,y-h,7,h+20);
       ctx.fillRect(x-3,y-h+7,13,7);
@@ -202,14 +255,21 @@ game_html = r"""
     ctx.fillRect(0,130,W,110);
 
     const grass=["#225a27","#367c2e","#438333","#2c6928","#518b37","#1d5024"];
+
     for(let i=0;i<1000;i++){
       ctx.fillStyle=grass[Math.floor(random()*grass.length)];
-      ctx.fillRect(random()*W,130+random()*110,1+random()*4,1+random()*3);
+      ctx.fillRect(
+        random()*W,
+        130+random()*110,
+        1+random()*4,
+        1+random()*3
+      );
     }
 
     for(let i=0;i<120;i++){
       const x=random()*W;
       const y=145+random()*90;
+
       ctx.fillStyle=["#4b8e32","#5c963b","#28612a","#6b9c3c"][Math.floor(random()*4)];
       ctx.fillRect(x,y,4+random()*8,2+random()*5);
     }
@@ -217,6 +277,7 @@ game_html = r"""
 
   function drawRoad(){
     const l=[],r=[];
+
     for(let y=horizon;y<=H;y+=2){
       const e=edges(y);
       l.push([e[0],y]);
@@ -225,8 +286,10 @@ game_html = r"""
 
     ctx.beginPath();
     ctx.moveTo(l[0][0],l[0][1]);
+
     for(const p of l.slice(1))ctx.lineTo(p[0],p[1]);
     for(const p of r.reverse())ctx.lineTo(p[0],p[1]);
+
     ctx.closePath();
 
     const s=surface();
@@ -237,6 +300,7 @@ game_html = r"""
     ctx.clip();
 
     const scroll=Math.floor(distance*2);
+
     for(let i=0;i<750;i++){
       const x=(i*47+Math.floor(i/5)*13)%320;
       const y=horizon+((i*31+scroll)%128);
@@ -245,6 +309,7 @@ game_html = r"""
       ctx.fillStyle=s.name==="ASFALT"?"#64666a":
         s.name==="BŁOTO"?"#76563c":
         ["#a88960","#806448","#b3956b","#70583d"][i%4];
+
       ctx.fillRect(x,y,1+(i%3),1);
     }
 
@@ -252,6 +317,7 @@ game_html = r"""
       for(let y=horizon+5;y<H;y+=5){
         const e=edges(y);
         const width=e[1]-e[0];
+
         ctx.fillStyle=s.name==="BŁOTO"?"#3d3028":"#70563b";
         ctx.fillRect(e[0]+width*.36,y,3,2);
         ctx.fillRect(e[0]+width*.64,y,3,2);
@@ -263,6 +329,7 @@ game_html = r"""
         ctx.fillRect((e[0]+e[1])/2-1,y,2,5);
       }
     }
+
     ctx.restore();
 
     if(s.name!=="ASFALT"){
@@ -270,6 +337,7 @@ game_html = r"""
         const y=horizon+((i*37+Math.floor(distance*3))%125);
         const e=edges(y);
         const x=e[0]+(e[1]-e[0])*((i*29%100)/100);
+
         ctx.fillStyle=["#76644d","#b09a78","#5d5143"][i%3];
         ctx.fillRect(x,y,2+i%3,1+i%2);
       }
@@ -278,6 +346,7 @@ game_html = r"""
 
   function drawShoulders(){
     const left=[],right=[];
+
     for(let y=horizon;y<=H;y+=2){
       const e=edges(y);
       left.push([e[0]-2,y]);
@@ -285,6 +354,7 @@ game_html = r"""
     }
 
     ctx.fillStyle="#36772d";
+
     ctx.beginPath();
     ctx.moveTo(0,horizon);
     for(const p of left)ctx.lineTo(p[0],p[1]);
@@ -302,9 +372,11 @@ game_html = r"""
     for(let y=horizon+3;y<H;y+=4){
       const e=edges(y);
       const n=(y*7)%14;
+
       ctx.fillStyle="#5a953a";
       ctx.fillRect(Math.max(0,e[0]-5-n),y,3,2);
       ctx.fillRect(Math.min(W-3,e[1]+3+n),y,3,2);
+
       ctx.fillStyle="#205326";
       ctx.fillRect(Math.max(0,e[0]-11-n),y+2,4,2);
       ctx.fillRect(Math.min(W-4,e[1]+8+n),y+2,4,2);
@@ -314,6 +386,7 @@ game_html = r"""
   const trees=[];
   const bushes=[];
   const flowers=[];
+
   const tr=rand(777),br=rand(888),fr=rand(999);
 
   for(let i=0;i<250;i++){
@@ -325,6 +398,7 @@ game_html = r"""
       size:.7+tr()*.7
     });
   }
+
   for(let i=0;i<450;i++){
     bushes.push({
       world:10+i*13+br()*15,
@@ -333,6 +407,7 @@ game_html = r"""
       shade:Math.floor(br()*3)
     });
   }
+
   for(let i=0;i<160;i++){
     flowers.push({
       world:25+i*35+fr()*20,
@@ -346,12 +421,15 @@ game_html = r"""
     ["#15371d","#20512a","#326c34","#589044"],
     ["#0c2917","#194326","#2a612e","#3b7c3b"]
   ];
+
   const leaves=[
     ["#194326","#28602d","#3d7b34","#70a447"],
     ["#31552a","#4c7732","#71953b","#a0ae4a"],
     ["#194b30","#287348","#4b9552","#80b85c"]
   ];
+
   const birch=["#e0d9bd","#eee8d4","#77786a","#c2c5b4"];
+
   const shrub=[
     ["#173c20","#24582a","#367637","#559747"],
     ["#1c4722","#2b642e","#3c8038","#69a94d"],
@@ -361,15 +439,20 @@ game_html = r"""
   function drawPine(x,y,s,shade){
     if(s<.025)return;
     const p=pines[shade];
+
     ctx.save();
     ctx.translate(x,y);
     ctx.scale(s,s);
+
     ctx.fillStyle="rgba(0,0,0,.2)";
     ctx.fillRect(-12,0,24,3);
+
     ctx.fillStyle="#503820";
     ctx.fillRect(-2,-42,5,42);
+
     ctx.fillStyle="#86613b";
     ctx.fillRect(-1,-40,2,37);
+
     ctx.fillStyle=p[0];
     ctx.fillRect(-8,-76,16,8);
     ctx.fillRect(-14,-68,28,8);
@@ -377,12 +460,14 @@ game_html = r"""
     ctx.fillRect(-24,-52,48,8);
     ctx.fillRect(-20,-44,40,8);
     ctx.fillRect(-13,-38,26,6);
+
     ctx.fillStyle=p[1];
     ctx.fillRect(-6,-74,12,6);
     ctx.fillRect(-12,-66,24,6);
     ctx.fillRect(-17,-58,34,6);
     ctx.fillRect(-20,-50,40,6);
     ctx.fillRect(-14,-42,28,5);
+
     ctx.fillStyle=p[2];
     ctx.fillRect(-5,-74,7,4);
     ctx.fillRect(3,-68,8,4);
@@ -390,111 +475,139 @@ game_html = r"""
     ctx.fillRect(8,-58,8,4);
     ctx.fillRect(-19,-54,8,4);
     ctx.fillRect(10,-48,8,4);
+
     ctx.fillStyle=p[3];
     ctx.fillRect(-4,-73,4,3);
     ctx.fillRect(5,-67,4,3);
     ctx.fillRect(-12,-62,4,3);
     ctx.fillRect(11,-56,4,3);
+
     ctx.restore();
   }
 
   function drawBirch(x,y,s){
     if(s<.025)return;
+
     ctx.save();
     ctx.translate(x,y);
     ctx.scale(s,s);
+
     ctx.fillStyle="rgba(0,0,0,.2)";
     ctx.fillRect(-12,0,24,3);
+
     ctx.fillStyle=birch[0];
     ctx.fillRect(-3,-51,6,51);
+
     ctx.fillStyle=birch[1];
     ctx.fillRect(-2,-49,3,46);
+
     ctx.fillStyle=birch[2];
     ctx.fillRect(-3,-40,4,3);
     ctx.fillRect(1,-29,3,2);
     ctx.fillRect(-3,-18,4,3);
+
     ctx.fillStyle="#245c31";
     ctx.fillRect(-12,-61,24,12);
     ctx.fillRect(-18,-53,36,12);
     ctx.fillRect(-13,-70,26,12);
     ctx.fillRect(-7,-76,14,9);
+
     ctx.fillStyle="#55934b";
     ctx.fillRect(-9,-67,7,5);
     ctx.fillRect(2,-72,7,5);
     ctx.fillRect(7,-54,7,5);
+
     ctx.restore();
   }
 
   function drawOak(x,y,s,shade){
     if(s<.025)return;
     const p=leaves[shade];
+
     ctx.save();
     ctx.translate(x,y);
     ctx.scale(s,s);
+
     ctx.fillStyle="rgba(0,0,0,.2)";
     ctx.fillRect(-14,0,28,3);
+
     ctx.fillStyle="#59402b";
     ctx.fillRect(-3,-40,7,40);
+
     ctx.fillStyle=p[0];
     ctx.fillRect(-12,-58,24,17);
     ctx.fillRect(-20,-51,40,15);
     ctx.fillRect(-16,-66,32,14);
     ctx.fillRect(-7,-72,17,12);
+
     ctx.fillStyle=p[1];
     ctx.fillRect(-15,-57,12,9);
     ctx.fillRect(0,-64,13,9);
     ctx.fillRect(9,-52,10,8);
+
     ctx.fillStyle=p[2];
     ctx.fillRect(-11,-60,6,5);
     ctx.fillRect(2,-65,7,5);
     ctx.fillRect(10,-54,6,5);
+
     ctx.fillStyle=p[3];
     ctx.fillRect(-7,-68,4,4);
     ctx.fillRect(7,-62,4,4);
+
     ctx.restore();
   }
 
   function drawBush(x,y,s,shade){
     if(s<.025)return;
     const p=shrub[shade];
+
     ctx.save();
     ctx.translate(x,y);
     ctx.scale(s,s);
+
     ctx.fillStyle="rgba(0,0,0,.2)";
     ctx.fillRect(-13,0,27,3);
+
     ctx.fillStyle=p[0];
     ctx.fillRect(-11,-12,22,12);
     ctx.fillRect(-16,-8,32,7);
     ctx.fillRect(-7,-17,14,7);
+
     ctx.fillStyle=p[1];
     ctx.fillRect(-13,-10,8,7);
     ctx.fillRect(-6,-15,9,8);
     ctx.fillRect(4,-13,9,8);
     ctx.fillRect(10,-8,7,6);
+
     ctx.fillStyle=p[2];
     ctx.fillRect(-10,-13,5,4);
     ctx.fillRect(-3,-17,5,4);
     ctx.fillRect(5,-14,5,4);
     ctx.fillRect(11,-9,4,3);
+
     ctx.fillStyle=p[3];
     ctx.fillRect(-5,-15,3,3);
     ctx.fillRect(6,-12,3,3);
+
     ctx.restore();
   }
 
   function drawFlower(x,y,color){
     ctx.fillStyle="#39782d";
     ctx.fillRect(x,y-7,1,7);
+
     ctx.fillStyle=color;
     ctx.fillRect(x-2,y-9,2,2);
     ctx.fillRect(x+1,y-9,2,2);
     ctx.fillRect(x-1,y-11,2,2);
+
     ctx.fillStyle="#e6c84b";
     ctx.fillRect(x,y-9,1,1);
   }
 
   function drawVegetation(){
     const objects=[];
+
     function collect(list,type){
       for(const item of list){
         const ahead=item.world-distance;
@@ -508,6 +621,7 @@ game_html = r"""
         const x=item.side<0
           ?e[0]-26*depth*item.size
           :e[1]+26*depth*item.size;
+
         objects.push({x,y,scale,item,type});
       }
     }
@@ -515,6 +629,7 @@ game_html = r"""
     collect(trees,"tree");
     collect(bushes,"bush");
     collect(flowers,"flower");
+
     objects.sort((a,b)=>a.y-b.y);
 
     for(const o of objects){
@@ -535,7 +650,11 @@ game_html = r"""
   car.height=75;
   const c=car.getContext("2d");
 
-  function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h);}
+  function rect(x,y,w,h,color){
+    c.fillStyle=color;
+    c.fillRect(x,y,w,h);
+  }
+
   function poly(points,color){
     c.fillStyle=color;
     c.beginPath();
@@ -547,6 +666,7 @@ game_html = r"""
 
   function buildCar(){
     c.clearRect(0,0,120,75);
+
     const p=colors[colorIndex];
     const dark=p[0],mid=p[1],blue=p[2],light=p[3],high=p[4];
 
@@ -555,33 +675,45 @@ game_html = r"""
     c.ellipse(60,65,52,8,0,0,Math.PI*2);
     c.fill();
 
-    rect(5,34,18,26,"
-#08090b");
-    rect(97,34,18,26,"
-#08090b");
-    rect(9,39,11,15,"
-#777d83");
-    rect(100,39,11,15,"
-#777d83");
-    rect(12,41,5,11,"
-#343940");
-    rect(103,41,5,11,"
-#343940");
+    rect(5,34,18,26,"#08090b");
+    rect(97,34,18,26,"#08090b");
 
-    poly([[22,15],[32,8],[88,8],[98,15],[108,27],[113,48],[108,59],[98,63],[22,63],[12,59],[7,48],[12,27]],mid);
-    poly([[5,38],[8,30],[15,27],[23,29],[27,36],[27,51],[23,57],[8,57],[5,51]],dark);
-    poly([[115,38],[112,30],[105,27],[97,29],[93,36],[93,51],[97,57],[112,57],[115,51]],dark);
-    poly([[8,38],[11,32],[17,30],[23,33],[25,39],[25,49],[21,54],[11,54],[8,49]],mid);
-    poly([[112,38],[109,32],[103,30],[97,33],[95,39],[95,49],[99,54],[109,54],[112,49]],mid);
+    rect(9,39,11,15,"#777d83");
+    rect(100,39,11,15,"#777d83");
+    rect(12,41,5,11,"#343940");
+    rect(103,41,5,11,"#343940");
 
-    poly([[34,10],[86,10],[96,28],[24,28]],"
-#101a27");
-    poly([[38,12],[82,12],[90,25],[30,25]],"
-#20364e");
-    poly([[38,13],[47,13],[38,24],[31,24]],"
-#435c72");
-    rect(69,13,3,11,"
-#31495f");
+    poly([
+      [22,15],[32,8],[88,8],[98,15],
+      [108,27],[113,48],[108,59],
+      [98,63],[22,63],[12,59],[7,48],[12,27]
+    ],mid);
+
+    poly([
+      [5,38],[8,30],[15,27],[23,29],[27,36],
+      [27,51],[23,57],[8,57],[5,51]
+    ],dark);
+
+    poly([
+      [115,38],[112,30],[105,27],[97,29],[93,36],
+      [93,51],[97,57],[112,57],[115,51]
+    ],dark);
+
+    poly([
+      [8,38],[11,32],[17,30],[23,33],[25,39],
+      [25,49],[21,54],[11,54],[8,49]
+    ],mid);
+
+    poly([
+      [112,38],[109,32],[103,30],[97,33],[95,39],
+      [95,49],[99,54],[109,54],[112,49]
+    ],mid);
+
+    poly([[34,10],[86,10],[96,28],[24,28]],"#101a27");
+    poly([[38,12],[82,12],[90,25],[30,25]],"#20364e");
+
+    poly([[38,13],[47,13],[38,24],[31,24]],"#435c72");
+    rect(69,13,3,11,"#31495f");
     rect(27,26,66,2,dark);
 
     rect(14,18,7,13,dark);
@@ -591,31 +723,25 @@ game_html = r"""
     rect(12,10,96,3,light);
     rect(15,9,90,2,high);
 
-    poly([[24,29],[96,29],[101,46],[96,53],[24,53],[19,46]],blue);
+    poly([
+      [24,29],[96,29],[101,46],[96,53],
+      [24,53],[19,46]
+    ],blue);
+
     rect(26,30,68,2,light);
     rect(28,32,64,1,high);
 
-    poly([[12,30],[32,29],[35,44],[14,45]],"
-#790b12");
-    rect(15,31,16,5,"
-#ed4a42");
-    rect(17,36,14,4,"
-#f0c6b5");
-    rect(16,41,16,3,"
-#d52b30");
-    rect(13,45,19,2,"
-#5a1116");
+    poly([[12,30],[32,29],[35,44],[14,45]],"#790b12");
+    rect(15,31,16,5,"#ed4a42");
+    rect(17,36,14,4,"#f0c6b5");
+    rect(16,41,16,3,"#d52b30");
+    rect(13,45,19,2,"#5a1116");
 
-    poly([[88,29],[108,30],[106,45],[85,44]],"
-#790b12");
-    rect(89,31,16,5,"
-#ed4a42");
-    rect(90,36,14,4,"
-#f0c6b5");
-    rect(88,41,16,3,"
-#d52b30");
-    rect(88,45,19,2,"
-#5a1116");
+    poly([[88,29],[108,30],[106,45],[85,44]],"#790b12");
+    rect(89,31,16,5,"#ed4a42");
+    rect(90,36,14,4,"#f0c6b5");
+    rect(88,41,16,3,"#d52b30");
+    rect(88,45,19,2,"#5a1116");
 
     rect(36,31,48,15,mid);
     rect(39,33,42,1,light);
@@ -631,34 +757,34 @@ game_html = r"""
     c.fillText("SUBARU",60,43);
     c.restore();
 
-    rect(84,39,8,3,"
-#aab5c0");
+    rect(84,39,8,3,"#aab5c0");
     c.fillStyle="#ed3030";
     c.font="bold 4px Arial";
     c.textAlign="center";
     c.fillText("STI",88,42);
 
-    rect(45,48,30,9,"
-#10131a");
-    rect(48,49,24,6,"
-#eeeeea");
+    rect(45,48,30,9,"#10131a");
+    rect(48,49,24,6,"#eeeeea");
+
     c.fillStyle="#141414";
     c.font="bold 6px monospace";
     c.textAlign="center";
     c.fillText("WRX",60,55);
 
-    poly([[12,54],[25,57],[95,57],[108,54],[112,62],[102,65],[18,65],[8,62]],dark);
+    poly([
+      [12,54],[25,57],[95,57],[108,54],
+      [112,62],[102,65],[18,65],[8,62]
+    ],dark);
+
     rect(22,58,76,2,light);
-    rect(27,62,66,3,"
-#171b22");
-    rect(17,57,9,4,"
-#e52a27");
-    rect(94,57,9,4,"
-#e52a27");
-    rect(27,64,10,5,"
-#777d83");
-    rect(28,64,7,2,"
-#c4c9cb");
+    rect(27,62,66,3,"#171b22");
+
+    rect(17,57,9,4,"#e52a27");
+    rect(94,57,9,4,"#e52a27");
+
+    rect(27,64,10,5,"#777d83");
+    rect(28,64,7,2,"#c4c9cb");
+
     rect(30,54,60,1,high);
     rect(36,46,48,1,dark);
   }
@@ -669,7 +795,10 @@ game_html = r"""
     for(const t of route){
       const remain=t.at-distance;
       if(remain>=0 && remain<480){
-        return { dir:t.dir, remain:Math.floor(remain) };
+        return {
+          dir:t.dir,
+          remain:Math.floor(remain)
+        };
       }
     }
     return null;
@@ -678,30 +807,33 @@ game_html = r"""
   function drawTurn(){
     const t=currentTurn();
     if(!t)return;
+
     ctx.fillStyle="#101419";
     ctx.fillRect(235,7,78,43);
+
     ctx.strokeStyle="#ddd";
     ctx.strokeRect(235.5,7.5,77,42);
-    text(t.dir,241,18,8,"
-#fff");
+
+    text(t.dir,241,18,8,"#fff");
+
     const arrow=t.dir==="LEWY"?"↶":"↷";
-    text(arrow,275,35,19,"
-#ffdc28","center");
-    text(t.remain+" m",241,44,8,"
-#64ff78");
+    text(arrow,275,35,19,"#ffdc28","center");
+    text(t.remain+" m",241,44,8,"#64ff78");
   }
 
   function drawFinish(){
     const remaining=FINISH-distance;
+
     if(remaining>0&&remaining<480){
       const y=horizon+(1-remaining/480)*(H-horizon);
       const e=edges(y);
+
       for(let x=e[0];x<e[1];x+=6){
         ctx.fillStyle=(Math.floor(x/6)%2)?"#111":"#eee";
         ctx.fillRect(x,y-2,6,3);
       }
-      text("META",W/2,y-5,8,"
-#fff","center");
+
+      text("META",W/2,y-5,8,"#fff","center");
     }
   }
 
@@ -709,58 +841,57 @@ game_html = r"""
     const m=Math.floor(t/60);
     const s=Math.floor(t%60);
     const ms=Math.floor((t%1)*100);
-    return String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")+"."+String(ms).padStart(2,"0");
+
+    return String(m).padStart(2,"0")+":"+
+      String(s).padStart(2,"0")+"."+
+      String(ms).padStart(2,"0");
   }
 
   function drawHUD(){
     ctx.fillStyle="rgba(10,15,20,.92)";
     ctx.fillRect(5,5,96,20);
-    text(Math.floor(speed)+" KM/H",10,19,10,"
-#fff");
+    text(Math.floor(speed)+" KM/H",10,19,10,"#fff");
 
     ctx.fillStyle="rgba(10,15,20,.92)";
     ctx.fillRect(5,29,96,16);
-    text(surface().name,10,40,9,"
-#fff");
+    text(surface().name,10,40,9,"#fff");
 
     ctx.fillStyle="rgba(10,15,20,.92)";
     ctx.fillRect(5,49,96,19);
-    text("USZKODZENIA",10,59,8,"
-#fff");
+    text("USZKODZENIA",10,59,8,"#fff");
 
     ctx.fillStyle="#333";
     ctx.fillRect(10,62,84,4);
-    ctx.fillStyle=damage>65?"
-#e33":damage>30?"
-#e9a52c":"#52c95b";
+
+    ctx.fillStyle=damage>65?"#e33":damage>30?"#e9a52c":"#52c95b";
     ctx.fillRect(10,62,84*damage/100,4);
 
     ctx.fillStyle="rgba(10,15,20,.92)";
     ctx.fillRect(112,7,90,17);
-    text(timeString(elapsed),157,19,9,"
-#fff","center");
+    text(timeString(elapsed),157,19,9,"#fff","center");
 
     ctx.fillStyle="rgba(10,15,20,.92)";
     ctx.fillRect(112,28,90,16);
-    text(Math.floor(distance)+" / "+FINISH+" m",157,40,8,"
-#fff","center");
+    text(Math.floor(distance)+" / "+FINISH+" m",157,40,8,"#fff","center");
 
     if(offroadNow){
       ctx.fillStyle="rgba(120,20,10,.94)";
       ctx.fillRect(105,52,110,18);
-      text("POZA DROGĄ!",160,65,10,"
-#ff7777","center");
+      text("POZA DROGĄ!",160,65,10,"#ff7777","center");
     }
   }
 
   function drawCar(){
     const carX=160+offset*.55;
+
     ctx.drawImage(car,carX-60,158,120,75);
+
     if(damage>50){
       ctx.fillStyle="rgba(35,35,35,.45)";
       ctx.fillRect(carX-18,164,6,5);
       ctx.fillRect(carX+12,160,5,4);
     }
+
     if(offroadNow){
       ctx.fillStyle="rgba(190,160,105,.65)";
       ctx.fillRect(carX-43,220,7,3);
@@ -771,6 +902,7 @@ game_html = r"""
 
   function render(){
     ctx.clearRect(0,0,W,H);
+
     drawBackground();
     drawShoulders();
     drawRoad();
@@ -783,31 +915,29 @@ game_html = r"""
     if(messageTime>0){
       ctx.fillStyle="rgba(0,0,0,.85)";
       ctx.fillRect(42,82,236,24);
-      text(message,160,98,10,"
-#fff","center");
+      text(message,160,98,10,"#fff","center");
     }
+
     if(paused){
       ctx.fillStyle="rgba(0,0,0,.72)";
       ctx.fillRect(0,0,W,H);
-      text("PAUZA",160,123,22,"
-#fff","center");
+      text("PAUZA",160,123,22,"#fff","center");
     }
+
     if(finished){
       ctx.fillStyle="rgba(0,0,0,.88)";
       ctx.fillRect(35,75,250,95);
-      text("META!",160,100,19,"
-#f6e5a5","center");
-      text("CZAS: "+timeString(elapsed),160,122,11,"
-#fff","center");
-      text("REKORD: "+timeString(record||elapsed),160,141,11,"
-#fff","center");
-      text("START / RESET – kolejny przejazd",160,158,9,"
-#fff","center");
+
+      text("META!",160,100,19,"#f6e5a5","center");
+      text("CZAS: "+timeString(elapsed),160,122,11,"#fff","center");
+      text("REKORD: "+timeString(record||elapsed),160,141,11,"#fff","center");
+      text("START / RESET – kolejny przejazd",160,158,9,"#fff","center");
     }
   }
 
   function update(dt){
     if(finished)return;
+
     const s=surface();
 
     if(keys.w)speed+=65*dt;
@@ -817,11 +947,13 @@ game_html = r"""
     speed=clamp(speed,0,(190+upgrade*9)*(1-damage/160));
 
     let steer=(keys.d?1:0)-(keys.a?1:0);
+
     velocity+=steer*260*(.35+speed/150)*s.grip*dt;
     velocity*=Math.max(0,1-(2.1+upgrade*.08)*dt);
     offset=clamp(offset+velocity*dt,-330,330);
 
     const carX=160+offset*.55;
+
     const e=edges(195);
     const roadCenter=(e[0]+e[1])/2;
     const roadHalf=(e[1]-e[0])/2;
@@ -832,6 +964,7 @@ game_html = r"""
       speed=Math.max(0,speed-55*dt);
       velocity*=Math.max(0,1-1.8*dt);
       damage=clamp(damage+speed*.018*dt,0,100);
+
       if(messageTime<=0){
         message="POZA DROGĄ! WRACAJ NA SZUTER!";
         messageTime=1.2;
@@ -844,16 +977,21 @@ game_html = r"""
 
     distance+=speed*dt*.8;
     elapsed+=dt;
+
     if(messageTime>0)messageTime-=dt;
 
     if(distance>=FINISH){
       distance=FINISH;
       finished=true;
       running=false;
+
       if(record===null||elapsed<record){
         record=elapsed;
       }
-      info.textContent="META! Czas: "+timeString(elapsed)+" | Rekord: "+timeString(record);
+
+      info.textContent="META! Czas: "+timeString(elapsed)+
+        " | Rekord: "+timeString(record);
+
       message="ODCINEK UKOŃCZONY!";
       messageTime=5;
     }
@@ -865,9 +1003,14 @@ game_html = r"""
 
   function keyDown(e){
     const k=e.key.toLowerCase();
-    if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"].includes(k)){
+
+    if([
+      "w","a","s","d",
+      "arrowup","arrowdown","arrowleft","arrowright"
+    ].includes(k)){
       e.preventDefault();
     }
+
     if(k==="w"||k==="arrowup")keys.w=true;
     if(k==="s"||k==="arrowdown")keys.s=true;
     if(k==="a"||k==="arrowleft")keys.a=true;
@@ -879,6 +1022,7 @@ game_html = r"""
 
   function keyUp(e){
     const k=e.key.toLowerCase();
+
     if(k==="w"||k==="arrowup")keys.w=false;
     if(k==="s"||k==="arrowdown")keys.s=false;
     if(k==="a"||k==="arrowleft")keys.a=false;
@@ -892,14 +1036,18 @@ game_html = r"""
   function changeCar(){
     colorIndex=(colorIndex+1)%colors.length;
     buildCar();
+
     info.textContent="Zmieniono kolor Subaru.";
     render();
+    root.focus();
   }
 
   function upgradeCar(){
     upgrade=Math.min(5,upgrade+1);
+
     info.textContent="Ulepszenie "+upgrade+"/5 – lepsze osiągi.";
     render();
+    root.focus();
   }
 
   root.querySelector("#rally11car").onclick=changeCar;
@@ -917,19 +1065,25 @@ game_html = r"""
     running=true;
     offroadNow=false;
     messageTime=0;
+
     clearKeys();
     lastTime=0;
+
     info.textContent="Rajd rozpoczęty! Powodzenia!";
     render();
+    root.focus();
   };
 
   root.querySelector("#rally11pause").onclick=function(){
     if(!running&&!paused)return;
+
     paused=!paused;
     clearKeys();
     lastTime=0;
+
     info.textContent=paused?"PAUZA":"Jazda trwa!";
     render();
+    root.focus();
   };
 
   window.addEventListener("error",function(e){
@@ -939,19 +1093,29 @@ game_html = r"""
 
   try{
     render();
+
     requestAnimationFrame(function loop(timestamp){
       if(!root.isConnected)return;
+
       if(!lastTime)lastTime=timestamp;
+
       const dt=Math.min((timestamp-lastTime)/1000,.05);
       lastTime=timestamp;
+
       if(running&&!paused){
         update(dt);
       }
+
       render();
-      hud.textContent=Math.floor(speed)+" KM/H | "+Math.floor(distance)+" m";
+
+      hud.textContent=Math.floor(speed)+" KM/H | "+
+        Math.floor(distance)+" m";
+
       requestAnimationFrame(loop);
     });
+
     info.textContent="Gra gotowa. Wciśnij START!";
+
   }catch(err){
     info.textContent="BŁĄD GRY: "+err.message;
     info.style.color="#ff7777";
@@ -959,7 +1123,9 @@ game_html = r"""
   }
 })();
 </script>
+</body>
+</html>
 """
 
-# Osadzenie komponentu HTML w Streamlit bez pasków przewijania i z idealnym marginesem
-components.html(game_html, height=495, scrolling=False)
+# Wyświetlenie komponentu HTML (wysokość dobrana pod proporcje 4:3 + panel sterowania)
+components.html(game_html, height=660, scrolling=False)
