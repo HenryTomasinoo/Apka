@@ -3,7 +3,7 @@ import streamlit.components.v1 as components
 
 # Ustawienia strony Streamlit
 st.set_page_config(
-    page_title="Rally Game 2.2 – Mountain Rally",
+    page_title="WRC Polesie",
     page_icon="🏎️",
     layout="centered"
 )
